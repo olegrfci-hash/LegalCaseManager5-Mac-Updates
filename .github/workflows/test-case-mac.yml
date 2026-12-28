@@ -1,0 +1,48 @@
+name: Case 7 Mac package test
+on:
+  push:
+    branches: ['check-mac-7-*']
+permissions:
+  contents: read
+jobs:
+  test:
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate install and exercise local features
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONUTF8: '1'
+        run: |
+          set -eux
+          uname -m
+          unzip -q Mac5_Install.zip
+          cd LegalCaseManager5_macOS
+          shasum -c SHA256SUMS.txt
+          python -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install --retries 3 -q --only-binary=:all: -r requirements-macos.txt
+          python -m pip check
+          export HOME="$RUNNER_TEMP/test"
+          mkdir -p "$HOME"
+          touch "$HOME/case-test-profile"
+          python -c "import app,fitz,Vision;from lcm.ai import require_openai;require_openai()"
+          cd ..
+          echo 'a000cccb0a9ccf484043add4bab7fa01e7fa7187cc24bd8693895bd3f3c9fd3d  old.zip' | shasum -c -a 256
+          unzip -q old.zip -d previous
+          cd previous/LegalCaseManager5_macOS
+          python -c "from lcm.mac_updates import install_package;from pathlib import Path;assert install_package(Path('../../LCM_Update_7.0.4.zip'),Path.cwd())=='7.0.4'"
+          cd ../Case7/*/LegalCaseManager5
+          python -u "$GITHUB_WORKSPACE/smoke.py"
+
