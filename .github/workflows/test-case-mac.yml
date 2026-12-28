@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           PYTHONUTF8: '1'
         run: |
           set -eux
-          uname -m
+          test "$(uname -m)" = arm64
           unzip -q Mac5_Install.zip
           cd LegalCaseManager5_macOS
           shasum -c SHA256SUMS.txt
@@ -45,4 +45,5 @@ jobs:
           python -c "from lcm.mac_updates import install_package;from pathlib import Path;assert install_package(Path('../../LCM_Update_7.0.4.zip'),Path.cwd())=='7.0.4'"
           cd ../Case7/*/LegalCaseManager5
           python -u "$GITHUB_WORKSPACE/smoke.py"
+
 
